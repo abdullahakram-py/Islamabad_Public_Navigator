@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: islamabad-public-navigator
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/test
+    disk:
+      name: navigator-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: IPN_DATA_DIR
+        value: /var/data
+      - key: IPN_ADMIN_PASSWORD
+        sync: false

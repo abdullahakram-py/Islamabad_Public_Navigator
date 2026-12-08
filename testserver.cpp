@@ -11,9 +11,17 @@
 #include <fstream>
 #include <ctime>
 #include <algorithm>
+#include <filesystem>
+#include <stdexcept>
 
 using namespace std;
 using json = nlohmann::json;
+
+static string dataFilePath(const string& filename) {
+    const char* dataDir = getenv("IPN_DATA_DIR");
+    if (!dataDir || !*dataDir) return filename;
+    return (filesystem::path(dataDir) / filename).string();
+}
 
 static unordered_map<string, time_t> adminSessions;
 static mutex sessionsMutex;
@@ -21,7 +29,7 @@ static mutex feedbackMutex;
 static mutex navigatorMutex;
 
 static json loadFeedbackUnlocked() {
-    ifstream in("feedback.json");
+    ifstream in(dataFilePath("feedback.json"));
     if (!in) return json::array();
     try {
         json data;
@@ -41,7 +49,7 @@ static bool appendFeedback(const json& item) {
     lock_guard<mutex> lock(feedbackMutex);
     json data = loadFeedbackUnlocked();
     data.push_back(item);
-    ofstream out("feedback.json");
+    ofstream out(dataFilePath("feedback.json"));
     if (!out) return false;
     out << data.dump(2);
     return out.good();
@@ -328,14 +336,27 @@ int main() {
 
     cout << "\n============================================\n";
     cout << "  ISLAMABAD PUBLIC NAVIGATOR\n";
-    cout << "  http://127.0.0.1:8080\n";
+    cout << "  Listening on port " << (getenv("PORT") ? getenv("PORT") : "8080") << "\n";
     cout << "  Press Ctrl+C to stop the server\n";
     cout << "  Demo admin password: ChangeMe-Admin-2026\n";
     cout << "  Set IPN_ADMIN_PASSWORD before public use\n";
     cout << "============================================\n\n";
 
-    if (!server.listen("0.0.0.0", 8080)) {
-        cerr << "Could not start server on port 8080. Is it already in use?\n";
+    int port = 8080;
+    if (const char* configuredPort = getenv("PORT")) {
+        try {
+            size_t parsed = 0;
+            port = stoi(configuredPort, &parsed);
+            if (parsed != string(configuredPort).size() || port < 1 || port > 65535)
+                throw invalid_argument("invalid port");
+        } catch (...) {
+            cerr << "PORT must be a number between 1 and 65535.\n";
+            return 1;
+        }
+    }
+
+    if (!server.listen("0.0.0.0", port)) {
+        cerr << "Could not start server on port " << port << ". Is it already in use?\n";
         return 1;
     }
     return 0;

@@ -1,0 +1,22 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"type": "cmake",
+			"label": "CMake: build",
+			"command": "build",
+			"targets": [
+				"[N/A - Select Kit]"
+			],
+			"group": "build",
+			"problemMatcher": [],
+			"detail": "CMake template build task"
+		},
+		{
+			"type": "Live Preview",
+			"workspacePath": "c:\\Users\\92300\\Downloads\\Islamabad_Public_Navigator\\Islamabad_Public_Navigator",
+			"problemMatcher": [],
+			"label": "Live Preview: Run Server"
+		}
+	]
+}

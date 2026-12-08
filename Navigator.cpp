@@ -9,11 +9,19 @@
 #include <functional>
 #include <set>
 #include <unordered_set>
+#include <cstdlib>
+#include <filesystem>
 
 using namespace std;
 
 namespace {
 const double INF = numeric_limits<double>::infinity();
+
+string dataFilePath(const string& filename) {
+    const char* dataDir = getenv("IPN_DATA_DIR");
+    if (!dataDir || !*dataDir) return filename;
+    return (filesystem::path(dataDir) / filename).string();
+}
 
 bool validMode(const string& mode) {
     return mode == "distance" || mode == "fare" || mode == "time";
@@ -92,7 +100,7 @@ void Navigator::loadData() {
     stops.clear();
     routes.clear();
 
-    ifstream sf("stops.txt");
+    ifstream sf(dataFilePath("stops.txt"));
     string line;
     while (getline(sf, line)) {
         if (line.empty()) continue;
@@ -125,7 +133,7 @@ void Navigator::loadData() {
     stops.erase(unique(stops.begin(), stops.end(),
         [](const Stop& a, const Stop& b) { return a.id == b.id; }), stops.end());
 
-    ifstream rf("routes.txt");
+    ifstream rf(dataFilePath("routes.txt"));
     while (getline(rf, line)) {
         if (line.empty()) continue;
         stringstream ss(line);
@@ -150,7 +158,7 @@ void Navigator::loadData() {
 }
 
 bool Navigator::saveData() const {
-    ofstream sf("stops.txt");
+    ofstream sf(dataFilePath("stops.txt"));
     if (!sf) return false;
     sf.precision(10);
     for (const auto& s : stops)
@@ -159,7 +167,7 @@ bool Navigator::saveData() const {
     sf.close();
     if (!sf.good()) return false;
 
-    ofstream rf("routes.txt");
+    ofstream rf(dataFilePath("routes.txt"));
     if (!rf) return false;
     rf.precision(10);
     for (const auto& r : routes)
